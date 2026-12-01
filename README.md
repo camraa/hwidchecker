@@ -46,6 +46,8 @@ Aucun numéro de série n'est envoyé.
 
 ## Compiler
 
+Double-clic sur **COMPILER.bat**, ou :
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
