@@ -206,7 +206,7 @@ namespace HwidChecker
             return v == null ? "" : v.ToString();
         }
 
-        static string Size(ulong bytes, bool binary)
+        internal static string Size(ulong bytes, bool binary)
         {
             if (bytes == 0) return "";
             double b = binary ? 1024.0 : 1000.0, v = bytes;
@@ -216,7 +216,7 @@ namespace HwidChecker
             return v.ToString(v >= 100 || Math.Abs(v - Math.Round(v)) < 0.05 ? "0" : "0.#", CultureInfo.GetCultureInfo("fr-FR")) + " " + u[i];
         }
 
-        static string Mac(string raw)
+        internal static string Mac(string raw)
         {
             string h = new string((raw ?? "").Where(Uri.IsHexDigit).ToArray()).ToUpperInvariant();
             if (h.Length != 12) return (raw ?? "").Trim();
@@ -241,9 +241,9 @@ namespace HwidChecker
             catch { return ""; }
         }
 
-        static string Clean(string v) { return IsPlaceholder(v) ? "" : v.Trim(); }
+        internal static string Clean(string v) { return IsPlaceholder(v) ? "" : v.Trim(); }
 
-        static string Join(string sep, params string[] parts)
+        internal static string Join(string sep, params string[] parts)
         {
             return string.Join(sep, parts.Where(p => !string.IsNullOrWhiteSpace(p)));
         }
@@ -345,14 +345,14 @@ namespace HwidChecker
         }
 
         /// <summary>Jour inscrit dans une date WMI (aaaammjj...), sans conversion de fuseau.</summary>
-        static DateTime WmiDay(string raw)
+        internal static DateTime WmiDay(string raw)
         {
             DateTime d;
             return raw.Length >= 8 && DateTime.TryParseExact(raw.Substring(0, 8), "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out d)
                 ? d : DateTime.MinValue;
         }
 
-        static string WmiDate(string raw)
+        internal static string WmiDate(string raw)
         {
             var d = WmiDay(raw);
             return d == DateTime.MinValue ? "" : d.ToString("yyyy-MM-dd");

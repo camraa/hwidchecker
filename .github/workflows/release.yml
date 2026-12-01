@@ -17,9 +17,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compilation
+      - name: Compilation et tests
         shell: pwsh
-        run: ./build.ps1
+        run: ./build.ps1 -Tests
       - name: Empreinte
         shell: bash
         run: |

@@ -7,3 +7,4 @@ history.json
 # Exe compilé : publié par GitHub Actions (Releases), jamais dans le dépôt
 HWID Checker.exe
 HWID-Checker.exe*
+tests/bin/
