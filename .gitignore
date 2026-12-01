@@ -3,3 +3,7 @@ HWID *.txt
 HWID *.json
 oui.csv
 history.json
+
+# Exe compilé : publié par GitHub Actions (Releases), jamais dans le dépôt
+HWID Checker.exe
+HWID-Checker.exe*

@@ -52,6 +52,11 @@ powershell -ExecutionPolicy Bypass -File build.ps1
 
 Utilise le compilateur C# livré avec Windows (.NET Framework 4.8).
 
+L'exe publié dans les Releases est compilé par GitHub Actions (`.github/workflows/release.yml`) à partir
+du code du dépôt, avec son empreinte SHA-256 : il n'est plus envoyé à la main. Chaque envoi et chaque pull
+request sont aussi compilés (exe téléchargeable dans l'onglet *Actions*). Pour publier une version, change
+`VersionText` dans `src/Pages.cs` et envoie sur `main`.
+
 ---
 
 Made by **1skf** sur Discord.
