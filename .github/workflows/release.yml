@@ -1,21 +1,40 @@
-# Publie une Release avec l'exe quand le numero de version (VersionText) n'a pas encore de Release.
+# Compile « HWID Checker.exe » sur un Windows de GitHub, à partir du code du dépôt, à chaque envoi et
+# sur chaque pull request. Sur main, publie une Release quand le numéro de version (VersionText)
+# n'en a pas encore : l'exe publié est toujours celui compilé ici, jamais un fichier envoyé à la main.
 name: release
 
 on:
   push:
-    branches: [main]
+  pull_request:
 
 permissions:
   contents: write
 
-concurrency: release
+concurrency: release-${{ github.ref }}
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  build:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Compilation
+        shell: pwsh
+        run: ./build.ps1
+      - name: Empreinte
+        shell: bash
+        run: |
+          cp "HWID Checker.exe" HWID-Checker.exe
+          sha256sum HWID-Checker.exe > HWID-Checker.exe.sha256
+          cat HWID-Checker.exe.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HWID-Checker
+          path: |
+            HWID-Checker.exe
+            HWID-Checker.exe.sha256
       - name: Publier la Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -25,11 +44,10 @@ jobs:
             echo "v$version est deja publiee"
             exit 0
           fi
-          cp "HWID Checker.exe" HWID-Checker.exe
-          sha256sum HWID-Checker.exe > HWID-Checker.exe.sha256
           {
             echo "Téléchargez **HWID-Checker.exe** ci-dessous. Windows 10 ou 11, rien à installer."
             echo
+            echo "Compilé par GitHub Actions à partir du code de ce dépôt (commit \`${GITHUB_SHA:0:7}\`)."
             echo "L'exe n'est pas signé : SmartScreen peut afficher un avertissement au premier lancement."
             echo
             echo "SHA-256 : \`$(cut -d' ' -f1 HWID-Checker.exe.sha256)\`"
