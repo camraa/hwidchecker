@@ -427,9 +427,8 @@ namespace HwidChecker
         {
             updateState = "Vérification en cours…";
             string found = await Task.Run(() => LatestVersion());
-            Version a, b;
             if (found == null) updateState = "Vérification impossible";
-            else if (Version.TryParse(found, out a) && Version.TryParse(VersionText, out b) && a > b)
+            else if (Versions.IsNewer(found, VersionText))
             {
                 newVersion = found;
                 updateState = "Version " + found + " disponible";
@@ -450,8 +449,7 @@ namespace HwidChecker
                 req.Timeout = req.ReadWriteTimeout = 10000;
                 using (var resp = req.GetResponse())
                 using (var sr = new StreamReader(resp.GetResponseStream()))
-                    return Regex.Matches(sr.ReadToEnd(), "\"name\"\\s*:\\s*\"v?(\\d+\\.\\d+\\.\\d+)\"").Cast<Match>()
-                        .Select(m => new Version(m.Groups[1].Value)).OrderByDescending(v => v).Select(v => v.ToString()).FirstOrDefault() ?? "0.0.0";
+                    return Versions.NewestTag(sr.ReadToEnd());
             }
             catch { return null; }
         }

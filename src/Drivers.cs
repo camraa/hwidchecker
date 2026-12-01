@@ -194,7 +194,7 @@ namespace HwidChecker
         }
 
         // Identifiants generiques (PNP0C0A, classe PCI...) : partages par des appareils sans rapport.
-        static bool Specific(string id)
+        internal static bool Specific(string id)
         {
             return !Regex.IsMatch(id, @"^ACPI\\(VEN_)?PNP|&CC_|^\*", RegexOptions.IgnoreCase)
                 && (!id.StartsWith("PCI\\", StringComparison.OrdinalIgnoreCase) || id.IndexOf("&DEV_", StringComparison.OrdinalIgnoreCase) > 0)
@@ -202,7 +202,7 @@ namespace HwidChecker
         }
 
         // Un autre editeur numerote ses versions autrement : la comparaison n'aurait pas de sens.
-        static bool SameMaker(string a, string b)
+        internal static bool SameMaker(string a, string b)
         {
             string x = Regex.Match(a, @"\w+").Value, y = Regex.Match(b, @"\w+").Value;
             return x.Length == 0 || y.Length == 0 || x.Equals(y, StringComparison.OrdinalIgnoreCase);
@@ -260,7 +260,7 @@ namespace HwidChecker
             return false;
         }
 
-        static bool Newer(string a, string b)
+        internal static bool Newer(string a, string b)
         {
             Version x, y;
             return Version.TryParse(a, out x) && Version.TryParse(b, out y) && x > y;
@@ -337,7 +337,7 @@ namespace HwidChecker
         }
 
         // 32.0.15.8278 -> 582.78, le numero affiche par NVIDIA
-        static string NvidiaVersion(string v)
+        internal static string NvidiaVersion(string v)
         {
             string digits = v.Replace(".", "");
             return digits.Length < 5 ? v : digits.Substring(digits.Length - 5).Insert(3, ".");

@@ -1,6 +1,7 @@
 # Compile "HWID Checker.exe" avec le compilateur C# fourni par Windows. Rien a installer.
 # -NoAdmin : version de test, sans demande de droits administrateur, dans le dossier indique.
-param([string]$NoAdmin)
+# -Tests   : compile et lance aussi les tests (dossier tests).
+param([string]$NoAdmin, [switch]$Tests)
 $ErrorActionPreference = 'Stop'
 $fw  = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $src = Join-Path $PSScriptRoot 'src'
@@ -25,3 +26,15 @@ $refs = @('System.dll', 'System.Core.dll', 'Microsoft.CSharp.dll', 'System.Manag
     $refs (Get-ChildItem "$src\*.cs" | ForEach-Object FullName)
 if ($LASTEXITCODE -ne 0) { throw 'Echec de la compilation' }
 Get-Item $out | Select-Object Name, Length
+
+if ($Tests) {
+    $bin = Join-Path $PSScriptRoot 'tests\bin'
+    New-Item -ItemType Directory -Force $bin | Out-Null
+    Copy-Item $out $bin -Force
+    $testExe = Join-Path $bin 'HwidChecker.Tests.exe'
+    & "$fw\csc.exe" /nologo /target:exe /codepage:65001 /platform:anycpu "/out:$testExe" "/reference:$(Join-Path $bin 'HWID Checker.exe')" `
+        $refs (Join-Path $PSScriptRoot 'tests\Tests.cs')
+    if ($LASTEXITCODE -ne 0) { throw 'Echec de la compilation des tests' }
+    & $testExe
+    if ($LASTEXITCODE -ne 0) { throw 'Des tests echouent' }
+}
