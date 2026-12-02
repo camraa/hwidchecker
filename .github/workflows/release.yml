@@ -55,4 +55,4 @@ jobs:
             echo "Made by **1skf** sur Discord."
           } > notes.md
           gh release create "v$version" HWID-Checker.exe HWID-Checker.exe.sha256 \
-            --title "HWID Checker $version" --notes-file notes.md --target "$GITHUB_SHA"
+            --title "HWID Checker $version" --notes-file notes.md --generate-notes --target "$GITHUB_SHA"

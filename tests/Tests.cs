@@ -61,6 +61,17 @@ static class Tests
         Check("réponse illisible : à jour", !Versions.IsNewer("abc", "1.2.0"));
         Check("version de l'app bien formée", Version.Parse(App.VersionText) >= new Version(1, 0, 0));
 
+        // ---------- Installation des mises à jour ----------
+        string h1 = new string('a', 64), h2 = new string('B', 63) + "c";
+        Check("empreinte lue dans le fichier .sha256", Versions.ExpectedHash(h1 + "  HWID-Checker.exe\n", "HWID-Checker.exe") == h1);
+        Check("empreinte (mode binaire *) mise en minuscules", Versions.ExpectedHash(h2 + " *HWID-Checker.exe\r\n", "HWID-Checker.exe") == new string('b', 63) + "c");
+        Check("autre fichier : rien", Versions.ExpectedHash(h1 + "  Autre.exe\n", "HWID-Checker.exe") == null);
+        Check("empreinte non hexadécimale refusée", Versions.ExpectedHash(new string('z', 64) + "  HWID-Checker.exe", "HWID-Checker.exe") == null);
+        string tmp = System.IO.Path.GetTempFileName();
+        System.IO.File.WriteAllText(tmp, "abc");
+        Check("SHA-256 d'un fichier", Versions.Sha256File(tmp) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        System.IO.File.Delete(tmp);
+
         Console.WriteLine();
         Console.WriteLine(fails == 0 ? "TOUT EST OK" : fails + " ECHEC(S)");
         return fails == 0 ? 0 : 1;

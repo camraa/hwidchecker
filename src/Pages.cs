@@ -83,7 +83,7 @@ namespace HwidChecker
 
     public partial class App
     {
-        public const string VersionText = "1.2.0";
+        public const string VersionText = "1.3.0";
         const string Repo = "https://github.com/camraa/hwidchecker";
 
         // ================= anti-triche =================
@@ -454,15 +454,48 @@ namespace HwidChecker
             catch { return null; }
         }
 
+        string updateStep, updateError;      // null, "dl" (téléchargement), "ready", "fail"
+
+        // Télécharge la nouvelle version, la vérifie (SHA-256) et la met à la place de l'exe
+        async void InstallUpdate()
+        {
+            if (newVersion == null || updateStep == "dl" || updateStep == "ready") return;
+            string v = newVersion;
+            updateStep = "dl";
+            if (page == "overview") Render(false);
+            string err = await Task.Run(() => Versions.Install(v, VersionText));
+            updateStep = err == null ? "ready" : "fail";
+            updateError = err;
+            ShowToast(err == null ? "Version " + v + " prête" : "Mise à jour impossible");
+            if (page == "overview") Render(false);
+        }
+
+        void RestartForUpdate()
+        {
+            try { Versions.StartNewVersion(); }
+            catch { ShowToast("Relance impossible : relance HWID Checker à la main"); return; }
+            Application.Current.Shutdown();
+        }
+
         UIElement UpdateBanner()
         {
             var g = new Grid { Margin = new Thickness(16, 10, 12, 10) };
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.Children.Add(Text("HWID Checker " + newVersion + " est disponible", 13, null, true));
-            var b = Capsule("Voir", true, () => Open(Repo + "/releases/tag/v" + newVersion));
-            Grid.SetColumn(b, 1);
-            g.Children.Add(b);
+            string label = updateStep == "dl" ? "Téléchargement de HWID Checker " + newVersion + "…"
+                         : updateStep == "ready" ? "HWID Checker " + newVersion + " est prêt : redémarre pour l'utiliser"
+                         : updateStep == "fail" ? "Mise à jour impossible (" + updateError + ")"
+                         : "HWID Checker " + newVersion + " est disponible";
+            g.Children.Add(Text(label, 13, null, true));
+            UIElement b = updateStep == "dl" ? null
+                        : updateStep == "ready" ? Capsule("Redémarrer", true, RestartForUpdate)
+                        : updateStep == "fail" ? Capsule("Voir", true, () => Open(Repo + "/releases/tag/v" + newVersion))
+                        : Capsule("Installer", true, InstallUpdate);
+            if (b != null)
+            {
+                Grid.SetColumn(b, 1);
+                g.Children.Add(b);
+            }
             var card = Card(g);
             card.Margin = new Thickness(0, 0, 0, 14);
             return card;
