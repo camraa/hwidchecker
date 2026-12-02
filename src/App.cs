@@ -26,8 +26,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("HWID Checker")]
 [assembly: AssemblyCompany("1skf")]
 [assembly: AssemblyCopyright("Made by 1skf (Discord)")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyFileVersion("1.3.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace HwidChecker
@@ -137,6 +137,7 @@ namespace HwidChecker
         [STAThread]
         public static void Main()
         {
+            Versions.CleanupOld();      // ancien exe laissé par la mise à jour précédente
             var app = new Application();
             app.DispatcherUnhandledException += (s, e) =>
             {
