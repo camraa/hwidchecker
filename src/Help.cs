@@ -151,7 +151,25 @@ namespace HwidChecker
             { "Modèle", "Référence commerciale ou technique du composant." },
             { "Version", "Version installée." },
             { "Micrologiciel", "Version du logiciel interne (firmware) du composant." },
-            { "Empreinte", "Résumé SHA-256 calculé à partir de cinq identifiants stables. Si un seul change, l’empreinte change entièrement." }
+            { "Empreinte", "Résumé SHA-256 calculé à partir de cinq identifiants stables. Si un seul change, l’empreinte change entièrement." },
+
+            // Identifiants de disque détaillés
+            { "Numéro de série ATA (Identify)", "Numéro de série renvoyé par la commande ATA IDENTIFY du disque (SATA). Gravé en usine." },
+            { "Numéro de série du contrôleur NVMe", "Numéro de série du contrôleur, lu par la commande NVMe Identify. Gravé en usine." },
+            { "EUI-64 de l’espace de noms NVMe", "Identifiant mondial de l’espace de noms NVMe, attribué en usine." },
+            { "Numéro de série de l’adaptateur", "Numéro de série rapporté par l’adaptateur de stockage pour ce disque." },
+            { "UniqueId (IOCTL)", "Identifiant unique rapporté par le pilote de stockage (descripteur de périphérique), forme brute." },
+            { "UniqueId (IOCTL) décodé", "Même identifiant, interprété (nom SCSI, EUI, NAA ou texte)." },
+            { "UniqueId (WMI)", "Identifiant unique du disque vu par Windows (classe MSFT_Disk), forme brute." },
+            { "UniqueId (WMI) décodé", "Même identifiant, avec le format annoncé par Windows." },
+            { "Style de partition", "GPT (moderne, requis par Windows 11) ou MBR (ancien)." },
+            { "GUID du disque", "Identifiant unique GPT du disque (ou signature MBR). Il change si on réinitialise la table de partitions." },
+
+            // Démarrage
+            { "boot|Mode de démarrage", "UEFI (moderne) ou BIOS hérité. Windows 11 exige l’UEFI." },
+            { "boot|Secure Boot", "Démarrage sécurisé : empêche le chargement d’un système non signé. Exigé par certains anti-triche et par Windows 11." },
+            { "boot|Disque système GPT", "Le disque de Windows utilise une table de partitions GPT (requise par l’UEFI et Windows 11)." },
+            { "Démarrage rapide", "Hibernation partielle au démarrage de Windows. Souvent désactivée pour un double démarrage ou un arrêt complet." }
         };
 
         public static string For(string section, string label)
@@ -163,6 +181,9 @@ namespace HwidChecker
                 (label.Contains("aléatoire") ? " Son adresse MAC n’est pas celle d’usine : l’appareil la génère, comme le font les smartphones récents." : "");
             if (section == "startup") return "Programme lancé à l’ouverture de session. Impact élevé : plus d’une seconde de processeur ou 3 Mo lus au démarrage, d’après Windows.";
             if (label.StartsWith("Volume ")) return "Numéro attribué à la partition lors de son formatage. Il change à chaque formatage.";
+            if (label.StartsWith("Volume-SN")) return "Numéro de série du volume, attribué au formatage. Il change si on reformate cette partition.";
+            if (label.StartsWith("Numéro NTFS")) return "Numéro de série 64 bits du volume NTFS, attribué au formatage.";
+            if (label == "GUID de partition") return "Identifiant unique GPT de cette partition. Il change si la partition est recréée.";
             return null;
         }
     }

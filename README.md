@@ -5,7 +5,8 @@ Lecteur d'identifiants matériels pour Windows 10 et 11, avec une interface insp
 
 ## Contenu
 
-- **Matériel** : UUID de la carte mère, GPU, processeur et TPM, stockage (SSD, RAID), RAM, écrans, périphériques USB et Bluetooth, avec marque, modèle et numéro de série quand le matériel les communique
+- **Matériel** : chaque composant a sa propre section — disques, carte mère, châssis, (SM)BIOS, configuration de démarrage, informations système, RAM, processeur, TPM, USB, carte graphique, écrans, cartes réseau, Bluetooth, batterie — avec marque, modèle et numéro de série quand le matériel les communique
+- **Disques** : vue détaillée de chaque disque — numéro de volume (FAT/NTFS), série ATA (IDENTIFY), série du contrôleur et EUI-64 NVMe, série de l’adaptateur, identifiant unique (IOCTL et WMI, bruts et décodés), style de partition, GUID du disque et de chaque partition, en plus de la santé SMART
 - **Réseau** : adresses MAC (actuelle et d'usine), IP locales et publique, table ARP
 - **Sécurité** : TPM 2.0, Secure Boot, IOMMU / VT-d, hyperviseur, HVCI, intégrité de la mémoire, Windows Defender
 - **Windows et BIOS** : version, type de licence, activation, version et date du BIOS, lien vers le dernier BIOS publié

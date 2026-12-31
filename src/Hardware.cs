@@ -261,7 +261,7 @@ namespace HwidChecker
             var r = new Report { Date = DateTime.Now, PcName = Environment.MachineName };
 
             ResetDriverCache();
-            var tasks = new Func<Section>[] { Board, Gpu, Cpu, Disks, Memory, Displays, Peripherals, Battery, MacAddresses, Ip, Arp, Security, Startup, WindowsInfo }
+            var tasks = new Func<Section>[] { Disks, Motherboard, Chassis, Bios, BootConfig, SystemInfo, Memory, Cpu, Tpm, Peripherals, Gpu, Displays, MacAddresses, Bluetooth, Battery, Arp, Ip, Security, Startup, WindowsInfo }
                 .Select(f => Task.Run(() => Safe(f))).ToArray();
             Task.WaitAll(tasks);
             r.Sections.AddRange(tasks.Select(t => t.Result).Where(s => s != null));
@@ -313,7 +313,7 @@ namespace HwidChecker
             string[,] wanted =
             {
                 { "board", "UUID", "UUID (carte mère)" }, { "gpu", "UUID du GPU", "Carte graphique" },
-                { "cpu", "ID du processeur", "Processeur" }, { "cpu", "ID unique du TPM", "TPM" },
+                { "cpu", "ID du processeur", "Processeur" }, { "tpm", "ID unique du TPM", "TPM" },
                 { "storage", "Numéro de série (SN)", "Stockage" }, { "memory", "Numéro de série (SN)", "RAM" },
                 { "display", "Numéro de série (SN)", "Écran" }, { "mac", "Adresse MAC", "Adresse MAC" },
                 { "ip", "Adresse IPv4 locale", "IP locale" }, { "ip", "Adresse IPv4 publique", "IP publique" }
@@ -360,38 +360,86 @@ namespace HwidChecker
 
         // ---------- carte mere ----------
 
-        static Section Board()
+        static Section Motherboard()
         {
-            var s = new Section { Key = "board", Category = "Matériel", Title = "Carte mère (UUID)", Icon = "board", Color = "#34C759",
-                Description = "UUID SMBIOS et numéros de série gravés dans la carte mère, le BIOS et le châssis." };
+            var s = new Section { Key = "board", Category = "Matériel", Title = "Carte mère", Icon = "board", Color = "#34C759",
+                Description = "UUID SMBIOS et numéro de série gravés dans la carte mère." };
             var p = One("SELECT * FROM Win32_ComputerSystemProduct");
             var b = One("SELECT * FROM Win32_BaseBoard");
-            var i = One("SELECT * FROM Win32_BIOS");
-            var e = One("SELECT * FROM Win32_SystemEnclosure");
-            var c = One("SELECT * FROM Win32_ComputerSystem");
             s.Groups.Add(new Group("Carte mère", Join(" ", Clean(Str(b, "Manufacturer")), Clean(Str(b, "Product"))))
                 .Id("UUID", Str(p, "UUID"))
                 .Id("Numéro de série (SN)", Str(b, "SerialNumber"))
                 .Info("Marque", Str(b, "Manufacturer"))
                 .Info("Modèle", Str(b, "Product"))
                 .Info("Révision", Str(b, "Version")));
-            s.Groups.Add(new Group("Ordinateur", Clean(Str(c, "Model")))
-                .Id("Numéro de série (SN)", Str(p, "IdentifyingNumber"))
-                .Info("Marque", Str(c, "Manufacturer"))
-                .Info("Modèle", Str(c, "Model"))
-                .Info("Référence (SKU)", Str(c, "SystemSKUNumber")));
-            s.Groups.Add(new Group("BIOS / UEFI", Clean(Str(i, "Manufacturer")))
+            return s;
+        }
+
+        static Section Chassis()
+        {
+            var s = new Section { Key = "chassis", Category = "Matériel", Title = "Châssis", Icon = "desktop", Color = "#8E8E93",
+                Description = "Numéro de série et étiquette d’inventaire gravés dans le boîtier." };
+            var e = One("SELECT * FROM Win32_SystemEnclosure");
+            s.Groups.Add(new Group("Châssis", Clean(Str(e, "Manufacturer")))
+                .Id("Numéro de série (SN)", Str(e, "SerialNumber"))
+                .Id("Étiquette d’inventaire", Str(e, "SMBIOSAssetTag"))
+                .Info("Marque", Str(e, "Manufacturer")));
+            return s;
+        }
+
+        static Section Bios()
+        {
+            var s = new Section { Key = "bios", Category = "Matériel", Title = "(SM)BIOS", Icon = "board", Color = "#BF5AF2",
+                Description = "Micrologiciel de la carte mère : version, date et numéro de série du BIOS." };
+            var i = One("SELECT * FROM Win32_BIOS");
+            var b = One("SELECT * FROM Win32_BaseBoard");
+            var c = One("SELECT * FROM Win32_ComputerSystem");
+            var g = new Group("BIOS / UEFI", Clean(Str(i, "Manufacturer")))
                 .Id("Numéro de série (SN)", Str(i, "SerialNumber"))
                 .Info("Marque", Str(i, "Manufacturer"))
                 .Info("Version du BIOS", Str(i, "SMBIOSBIOSVersion"))
                 .Info("Date du firmware actuel", WmiDate(Str(i, "ReleaseDate")))
                 .Info("Dernière mise à jour", "Vérification en cours…")
-                .Link("Support du fabricant", Vendors.SupportName(Maker(c, b)), Vendors.SupportUrl(Maker(c, b))));
-            s.Groups[2].Fields.RemoveAll(f => f.Label == "Support du fabricant" && f.Url == null);
-            s.Groups.Add(new Group("Châssis", Clean(Str(e, "Manufacturer")))
-                .Id("Numéro de série (SN)", Str(e, "SerialNumber"))
-                .Id("Étiquette d’inventaire", Str(e, "SMBIOSAssetTag"))
-                .Info("Marque", Str(e, "Manufacturer")));
+                .Link("Support du fabricant", Vendors.SupportName(Maker(c, b)), Vendors.SupportUrl(Maker(c, b)));
+            g.Fields.RemoveAll(f => f.Label == "Support du fabricant" && f.Url == null);
+            s.Groups.Add(g);
+            return s;
+        }
+
+        static Section SystemInfo()
+        {
+            var s = new Section { Key = "sysinfo", Category = "Système", Title = "Informations système", Icon = "overview", Color = "#5E5CE6",
+                Description = "Marque, modèle et référence de l’ordinateur, et résumé du système d’exploitation." };
+            var c = One("SELECT * FROM Win32_ComputerSystem");
+            var p = One("SELECT * FROM Win32_ComputerSystemProduct");
+            var o = One("SELECT Caption, Version, InstallDate FROM Win32_OperatingSystem");
+            s.Groups.Add(new Group("Ordinateur", Clean(Str(c, "Model")))
+                .Id("Numéro de série (SN)", Str(p, "IdentifyingNumber"))
+                .Info("Marque", Str(c, "Manufacturer"))
+                .Info("Modèle", Str(c, "Model"))
+                .Info("Référence (SKU)", Str(c, "SystemSKUNumber"))
+                .Info("Type", Query("SELECT BatteryStatus FROM Win32_Battery").Count > 0 ? "Portable" : "Ordinateur de bureau"));
+            s.Groups.Add(new Group("Système d’exploitation", Str(o, "Caption").Replace("Microsoft ", ""))
+                .Info("Système", Str(o, "Caption").Replace("Microsoft ", ""))
+                .Info("Noyau", Str(o, "Version"))
+                .Info("Installé le", WmiDate(Str(o, "InstallDate"))));
+            return s;
+        }
+
+        static Section BootConfig()
+        {
+            var s = new Section { Key = "boot", Category = "Système", Title = "Configuration de démarrage", Icon = "startup", Color = "#FF9F0A",
+                Description = "Mode de démarrage (UEFI ou BIOS hérité) et réglages liés au démarrage." };
+            int firmware;
+            bool uefi = GetFirmwareType(out firmware) && firmware == 2;
+            string sb = Reg(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled");
+            bool gpt = Query("SELECT Type FROM Win32_DiskPartition WHERE DiskIndex=" + SystemDiskIndex()).Any(x => Str(x, "Type").StartsWith("GPT"));
+            string fast = Reg(@"SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled");
+            s.Groups.Add(new Group("Démarrage", uefi ? "Mode UEFI" : "Mode hérité (BIOS)")
+                .Status("Mode de démarrage", uefi ? "on" : "warn", uefi ? "UEFI" : "Hérité (BIOS / CSM)")
+                .Status("Secure Boot", sb == "1" ? "on" : "off", sb == "1" ? "Activé" : sb == "0" ? "Désactivé" : "Non pris en charge")
+                .Status("Disque système GPT", gpt ? "on" : "off", gpt ? "Table GPT" : "Table MBR")
+                .Status("Démarrage rapide", fast == "1" ? "warn" : "on", fast == "1" ? "Activé (hibernation partielle)" : "Désactivé"));
             return s;
         }
 
@@ -474,8 +522,8 @@ namespace HwidChecker
 
         static Section Cpu()
         {
-            var s = new Section { Key = "cpu", Category = "Matériel", Title = "Processeur et TPM", Icon = "cpu", Color = "#007AFF",
-                Description = "Identifiant CPUID du processeur et clé unique du module de sécurité TPM." };
+            var s = new Section { Key = "cpu", Category = "Matériel", Title = "Processeur", Icon = "cpu", Color = "#007AFF",
+                Description = "Identifiant CPUID et caractéristiques du processeur." };
             int n = 0;
             foreach (var o in Query("SELECT * FROM Win32_Processor"))
             {
@@ -490,7 +538,15 @@ namespace HwidChecker
                     .Info("Support (socket)", Str(o, "SocketDesignation"))
                     .Info("Signature", Str(o, "Caption")));
             }
+            return s;
+        }
 
+        // ---------- TPM ----------
+
+        static Section Tpm()
+        {
+            var s = new Section { Key = "tpm", Category = "Matériel", Title = "Modules TPM", Icon = "security", Color = "#5856D6",
+                Description = "Clé unique (EK) et version du module de sécurité TPM." };
             string version = TpmVersion(), ek = "", tpmMaker = "", firmware = "";
             try
             {
@@ -524,7 +580,7 @@ namespace HwidChecker
 
         static Section Disks()
         {
-            var s = new Section { Key = "storage", Category = "Matériel", Title = "Stockage (SSD, RAID)", Icon = "storage", Color = "#FF9500",
+            var s = new Section { Key = "storage", Category = "Matériel", Title = "Disques", Icon = "storage", Color = "#FF9500",
                 Description = "Numéro de série et santé de chaque disque, état RAID et numéros de volume." };
             const string ns = @"root\Microsoft\Windows\Storage";
             var phys = Query("SELECT * FROM MSFT_PhysicalDisk", ns);
@@ -552,6 +608,7 @@ namespace HwidChecker
                     .Info("Interface", iface)
                     .Info("Capacité", Size(Num(o, "Size"), false))
                     .Info("Micrologiciel", Str(o, "FirmwareRevision")));
+                AddDiskDetail(g, index, bus, Clean(Str(ph, "AdapterSerialNumber")));
                 AddHealth(g, index, Str(o, "PNPDeviceID"), Num(ph, "HealthStatus"), ph != null);
                 g.WithDriver(Str(o, "PNPDeviceID"));
             }
@@ -583,7 +640,7 @@ namespace HwidChecker
 
         static Section Memory()
         {
-            var s = new Section { Key = "memory", Category = "Matériel", Title = "Mémoire (RAM)", Icon = "memory", Color = "#AF52DE",
+            var s = new Section { Key = "memory", Category = "Matériel", Title = "Modules RAM", Icon = "memory", Color = "#AF52DE",
                 Description = "Marque, référence et numéro de série de chaque barrette." };
             foreach (var o in Query("SELECT * FROM Win32_PhysicalMemory"))
             {
@@ -654,12 +711,11 @@ namespace HwidChecker
 
         static Section Peripherals()
         {
-            var s = new Section { Key = "usb", Category = "Matériel", Title = "Périphériques externes", Icon = "usb", Color = "#FF6482",
-                Description = "Périphériques USB et Bluetooth, avec leur marque et leur numéro de série.",
-                Empty = "Aucun périphérique USB ou Bluetooth détecté." };
+            var s = new Section { Key = "usb", Category = "Matériel", Title = "Périphériques USB", Icon = "usb", Color = "#FF6482",
+                Description = "Périphériques USB branchés et intégrés, avec leur marque et leur numéro de série.",
+                Empty = "Aucun périphérique USB détecté." };
             const string fixedContainer = "{00000000-0000-0000-ffff-ffffffffffff}";
             var inner = new List<Group>();
-            var bt = new List<Group>();
 
             foreach (var o in Query("SELECT * FROM Win32_PnPEntity WHERE PNPDeviceID LIKE 'USB\\\\VID%'"))
             {
@@ -681,21 +737,29 @@ namespace HwidChecker
                     .WithDriver(pnp);
                 if (isInner) inner.Add(g); else s.Groups.Add(g);
             }
+            s.Groups.AddRange(inner);
+            return s;
+        }
 
+        // ---------- Bluetooth ----------
+
+        static Section Bluetooth()
+        {
+            var s = new Section { Key = "bluetooth", Category = "Matériel", Title = "Bluetooth", Icon = "network", Color = "#0A84FF",
+                Description = "Appareils Bluetooth appairés et leur adresse.",
+                Empty = "Aucun appareil Bluetooth appairé." };
             foreach (var o in Query("SELECT Name, PNPDeviceID, Manufacturer FROM Win32_PnPEntity WHERE PNPDeviceID LIKE 'BTHENUM\\\\DEV%' OR PNPDeviceID LIKE 'BTHLE\\\\DEV%'"))
             {
                 var m = Regex.Match(Str(o, "PNPDeviceID"), @"DEV_([0-9A-F]{12})", RegexOptions.IgnoreCase);
                 if (!m.Success) continue;
                 string mac = Mac(m.Groups[1].Value);
-                if (bt.Any(x => x.Fields.Any(f => f.Value == mac))) continue;
-                bt.Add(new Group(Str(o, "Name"), "Bluetooth")
+                if (s.Groups.Any(x => x.Fields.Any(f => f.Value == mac))) continue;
+                s.Groups.Add(new Group(Str(o, "Name"), "Bluetooth")
                     .Id("Adresse Bluetooth", mac)
                     .Id("Numéro de série (SN)", "")
                     .Info("Modèle", Str(o, "Name"))
                     .Info("Connexion", "Bluetooth (appairé)"));
             }
-            s.Groups.AddRange(bt);
-            s.Groups.AddRange(inner);
             return s;
         }
 
@@ -721,7 +785,7 @@ namespace HwidChecker
 
         static Section MacAddresses()
         {
-            var s = new Section { Key = "mac", Category = "Réseau", Title = "Adresses MAC", Icon = "network", Color = "#32ADE6",
+            var s = new Section { Key = "mac", Category = "Réseau", Title = "Cartes réseau", Icon = "network", Color = "#32ADE6",
                 Description = "Adresse actuelle de chaque carte, comparée à son adresse d’usine.",
                 Empty = "Aucune carte réseau détectée." };
 

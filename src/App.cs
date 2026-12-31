@@ -26,8 +26,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("HWID Checker")]
 [assembly: AssemblyCompany("1skf")]
 [assembly: AssemblyCopyright("Made by 1skf (Discord)")]
-[assembly: AssemblyVersion("1.3.0.0")]
-[assembly: AssemblyFileVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 
 namespace HwidChecker
@@ -268,7 +268,7 @@ namespace HwidChecker
 
         Field BiosField()
         {
-            return report.Sections.Where(x => x.Key == "board").SelectMany(x => x.Groups).SelectMany(g => g.Fields).FirstOrDefault(f => f.Label == "Dernière mise à jour");
+            return report.Sections.Where(x => x.Key == "bios").SelectMany(x => x.Groups).SelectMany(g => g.Fields).FirstOrDefault(f => f.Label == "Dernière mise à jour");
         }
 
         async void CheckBios()
@@ -286,7 +286,7 @@ namespace HwidChecker
                 f.Value = d.State == "update" ? "Version " + d.NewVersion + " disponible (" + d.NewDate.ToString("yyyy-MM-dd") + ")" : "À jour (" + d.NewVersion + ")";
                 f.Url = d.Url;
             }
-            if (page == "overview" || page == "board") Render(false);
+            if (page == "overview" || page == "bios") Render(false);
         }
 
         async void ScanDrivers()
