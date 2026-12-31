@@ -83,7 +83,7 @@ namespace HwidChecker
 
     public partial class App
     {
-        public const string VersionText = "1.3.0";
+        public const string VersionText = "1.4.0";
         const string Repo = "https://github.com/camraa/hwidchecker";
 
         // ================= anti-triche =================

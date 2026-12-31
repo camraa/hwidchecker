@@ -147,7 +147,7 @@ namespace HwidChecker
             AddGroup(p, "Identifiants principaux", null, report.Summary.Select(s => SummaryRow(s)));
 
             string[] sys = { "Version de Windows", "Build", "Type de licence", "Activation", "Version du BIOS", "Date du firmware actuel", "Dernière mise à jour" };
-            var all = report.Sections.Where(s => s.Key == "windows" || s.Key == "board").SelectMany(s => s.Groups).SelectMany(g => g.Fields).ToList();
+            var all = report.Sections.Where(s => s.Key == "windows" || s.Key == "bios").SelectMany(s => s.Groups).SelectMany(g => g.Fields).ToList();
             AddGroup(p, "Windows et BIOS", null, sys.Select(k => all.FirstOrDefault(f => f.Label == k)).Where(f => f != null).Select(f => (UIElement)Row(f, false)));
 
             var disks = report.Sections.Where(s => s.Key == "storage").SelectMany(s => s.Groups)
